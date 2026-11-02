@@ -1,0 +1,767 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LuckyBitsByB API",
+    "description": "Dokumentasi API BREAD (Browse, Read, Edit, Add, Delete) toko LuckyBitsByB: kategori, produk, dan penjualan.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://praktikum-produk.test/api",
+      "description": "Server lokal"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Category",
+      "description": "Operasi BREAD pada data kategori"
+    },
+    {
+      "name": "Product",
+      "description": "Operasi BREAD pada data produk"
+    },
+    {
+      "name": "Penjualan",
+      "description": "Operasi BREAD pada data penjualan"
+    }
+  ],
+  "paths": {
+    "/categories": {
+      "get": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "B (Browse) - Menampilkan semua kategori",
+        "responses": {
+          "200": {
+            "description": "Daftar kategori berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Category"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "A (Add) - Menambahkan kategori baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kategori berhasil ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID kategori",
+          "schema": {
+            "type": "integer"
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "R (Read) - Menampilkan detail kategori berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Detail kategori berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "E (Edit) - Mengubah kategori berdasarkan id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kategori berhasil diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "D (Delete) - Menghapus kategori berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Kategori berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/penjualans": {
+      "get": {
+        "tags": [
+          "Penjualan"
+        ],
+        "summary": "B (Browse) - Menampilkan semua penjualan",
+        "responses": {
+          "200": {
+            "description": "Daftar penjualan berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Penjualan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Penjualan"
+        ],
+        "summary": "A (Add) - Menambahkan penjualan baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenjualanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Penjualan berhasil ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Penjualan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/penjualan/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID penjualan",
+          "schema": {
+            "type": "integer"
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Penjualan"
+        ],
+        "summary": "R (Read) - Menampilkan detail penjualan berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Detail penjualan berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Penjualan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Penjualan"
+        ],
+        "summary": "E (Edit) - Mengubah penjualan berdasarkan id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenjualanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Penjualan berhasil diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Penjualan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Penjualan"
+        ],
+        "summary": "D (Delete) - Menghapus penjualan berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Penjualan berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "B (Browse) - Menampilkan semua produk",
+        "responses": {
+          "200": {
+            "description": "Daftar produk berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Product"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "A (Add) - Menambahkan produk baru (bisa dengan foto)",
+        "description": "Dikirim sebagai form (multipart/form-data) karena ada upload file foto.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nama",
+                  "deskripsi",
+                  "harga",
+                  "category_id"
+                ],
+                "properties": {
+                  "nama": {
+                    "type": "string",
+                    "example": "Stiker Kucing Lucu"
+                  },
+                  "deskripsi": {
+                    "type": "string",
+                    "example": "Stiker vinyl anti air ukuran 5 cm"
+                  },
+                  "harga": {
+                    "type": "integer",
+                    "example": 5000
+                  },
+                  "foto": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "File gambar produk (opsional)"
+                  },
+                  "category_id": {
+                    "type": "integer",
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produk berhasil ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/product/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID produk",
+          "schema": {
+            "type": "integer"
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "R (Read) - Menampilkan detail produk berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Detail produk berhasil ditampilkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Product not found"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "E (Edit) - Mengubah semua data produk berdasarkan id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produk berhasil diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "E (Edit) - Mengubah sebagian data produk berdasarkan id",
+        "description": "Cukup kirim field yang mau diubah saja, misalnya hanya harga.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produk berhasil diubah sebagian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Product"
+        ],
+        "summary": "D (Delete) - Menghapus produk berdasarkan id",
+        "responses": {
+          "200": {
+            "description": "Produk berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Stiker"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "required": [
+          "nama"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Stiker"
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Stiker Kucing Lucu"
+          },
+          "deskripsi": {
+            "type": "string",
+            "example": "Stiker vinyl anti air ukuran 5 cm"
+          },
+          "harga": {
+            "type": "integer",
+            "example": 5000
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "example": "products/stiker-kucing.jpg"
+          },
+          "category_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductInput": {
+        "type": "object",
+        "required": [
+          "nama",
+          "deskripsi",
+          "harga",
+          "category_id"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Stiker Kucing Lucu"
+          },
+          "deskripsi": {
+            "type": "string",
+            "example": "Stiker vinyl anti air ukuran 5 cm"
+          },
+          "harga": {
+            "type": "integer",
+            "example": 5000
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "example": "products/stiker-kucing.jpg"
+          },
+          "category_id": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "ProductPatch": {
+        "type": "object",
+        "description": "Semua field opsional, kirim yang mau diubah saja.",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Stiker Kucing Lucu"
+          },
+          "deskripsi": {
+            "type": "string",
+            "example": "Stiker vinyl anti air ukuran 5 cm"
+          },
+          "harga": {
+            "type": "integer",
+            "example": 6000
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true
+          },
+          "category_id": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "Penjualan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "product_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "jumlah": {
+            "type": "integer",
+            "example": 3
+          },
+          "total_harga": {
+            "type": "integer",
+            "example": 15000
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-09-30"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PenjualanInput": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "jumlah",
+          "total_harga",
+          "tanggal"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "jumlah": {
+            "type": "integer",
+            "example": 3
+          },
+          "total_harga": {
+            "type": "integer",
+            "example": 15000
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-09-30"
+          }
+        }
+      }
+    }
+  }
+}
