@@ -5,127 +5,177 @@ use App\Models\Penjualan;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+// register : daftar akun baru (POST)
+Route::post('/register', function (Request $request) {
+    $data = $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|min:8|confirmed',
+    ]);
+    $data['password'] = Hash::make($data['password']); // password disimpan dalam bentuk acak
+    $user = User::create($data);
+    return response()->json(['message' => 'User created', 'data' => $user], 201);
+});
+
+// login : cek email+password, lalu kasih token (POST)
+Route::post('/login', function (Request $request) {
+    $data = $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+    ]);
+    $user = User::where('email', $data['email'])->first();
+
+    if (!$user || !Hash::check($data['password'], $user->password)) {
+        throw ValidationException::withMessages(['email' => ['Email atau password salah']]);
+    }
+    $token = $user->createToken('luckybitsbyb')->plainTextToken;
+    return response()->json(['token_type' => 'Bearer', 'token' => $token]);
+});
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-// categories : menampilkan semua data kategori (GET)
-Route::get('/categories', function () {
-    $categories = Category::get();
-    return response()->json(['data' => $categories]);
-});
+Route::middleware('auth:sanctum')->group(function () {
 
-// categories : menambahkan kategori baru (POST)
-Route::post('/categories', function (Request $request) {
-    $category = Category::create($request->all());
-    return response()->json(['data' => $category]);
-});
+    // logout : hapus token yang sedang dipakai (POST)
+    Route::post('/logout', function (Request $request) {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Logout']);
+    });
 
-// category/{id} : menampilkan 1 kategori (GET)
-Route::get('/category/{id}', function ($id) {
-    $category = Category::find($id);
-    return response()->json(['data' => $category]);
-});
+    // me : data user yang sedang login (GET)
+    Route::get('/me', function (Request $request) {
+        return response()->json($request->user());
+    });
 
-// category/{id} : update kategori (PUT)
-Route::put('/category/{id}', function (Request $request, $id) {
-    $category = Category::find($id);
-    $category->update($request->all());
-    return response()->json(['data' => $category]);
-});
+    // logout-all : hapus SEMUA token milik user yang sedang login (POST)
+    Route::post('/logout-all', function (Request $request) {
+        $request->user()->tokens()->delete();
+        return response()->json(['message' => 'Logout dari semua perangkat']);
+    });
 
-// category/{id} : hapus kategori (DELETE)
-Route::delete('/category/{id}', function ($id) {
-    $category = Category::find($id);
-    $category->delete();
-    return response()->json(['message' => 'Category deleted']);
-});
+    // categories : menampilkan semua data kategori (GET)
+    Route::get('/categories', function () {
+        $categories = Category::get();
+        return response()->json(['data' => $categories]);
+    });
 
-//----------------------------------------------------------------
+    // categories : menambahkan kategori baru (POST)
+    Route::post('/categories', function (Request $request) {
+        $category = Category::create($request->all());
+        return response()->json(['data' => $category]);
+    });
 
-// product/{id} : menampilkan 1 kategori (GET)
-Route::get('/product/{id}', function ($id) {
-    $product = Product::find($id);
+    // category/{id} : menampilkan 1 kategori (GET)
+    Route::get('/category/{id}', function ($id) {
+        $category = Category::find($id);
+        return response()->json(['data' => $category]);
+    });
 
-    if (!$product) {
-        return response()->json(['message' => 'Product not found'], 404);
-    }
+    // category/{id} : update kategori (PUT)
+    Route::put('/category/{id}', function (Request $request, $id) {
+        $category = Category::find($id);
+        $category->update($request->all());
+        return response()->json(['data' => $category]);
+    });
 
-    return response()->json(['data' => $product]);
-});
+    // category/{id} : hapus kategori (DELETE)
+    Route::delete('/category/{id}', function ($id) {
+        $category = Category::find($id);
+        $category->delete();
+        return response()->json(['message' => 'Category deleted']);
+    });
 
-// products : menampilkan semua data kategori (GET)
-Route::get('/products', function () {
-    $products = Product::get();
-    return response()->json(['data' => $products]);
-});
+    //----------------------------------------------------------------
 
-// product/{id} : update kategori (PUT)
-Route::put('/product/{id}', function (Request $request, $id) {
-    $product = Product::find($id);
-    $product->update($request->all());
-    return response()->json(['data' => $product]);
-});
+    // product/{id} : menampilkan 1 kategori (GET)
+    Route::get('/product/{id}', function ($id) {
+        $product = Product::find($id);
 
-// product/{id} : update sebagian data (PATCH)
-Route::patch('/product/{id}', function (Request $request, $id) {
-    $product = Product::find($id);
-    $product->update($request->all());
-    return response()->json(['data' => $product]);
-});
+        if (!$product) {
+            return response()->json(['message' => 'Product not found'], 404);
+        }
 
-// product/{id} : hapus kategori (DELETE)
-Route::delete('/product/{id}', function ($id) {
-    $product = Product::find($id);
-    $product->delete();
-    return response()->json(['message' => 'Product deleted']);
-});
+        return response()->json(['data' => $product]);
+    });
 
-//-------------------------------------------------------------
+    // products : menampilkan semua data kategori (GET)
+    Route::get('/products', function () {
+        $products = Product::get();
+        return response()->json(['data' => $products]);
+    });
 
-// products : menambahkan kategori baru (POST)
-Route::post('/products', function (Request $request) {
-    $data = $request->all();
+    // product/{id} : update kategori (PUT)
+    Route::put('/product/{id}', function (Request $request, $id) {
+        $product = Product::find($id);
+        $product->update($request->all());
+        return response()->json(['data' => $product]);
+    });
 
-    if ($request->hasFile('foto')) {
-        $data['foto'] = $request->file('foto')->store('products', 'public');
-    }
+    // product/{id} : update sebagian data (PATCH)
+    Route::patch('/product/{id}', function (Request $request, $id) {
+        $product = Product::find($id);
+        $product->update($request->all());
+        return response()->json(['data' => $product]);
+    });
 
-    $product = Product::create($data);
-    return response()->json(['data' => $product]);
-});
+    // product/{id} : hapus kategori (DELETE)
+    Route::delete('/product/{id}', function ($id) {
+        $product = Product::find($id);
+        $product->delete();
+        return response()->json(['message' => 'Product deleted']);
+    });
 
-//--------------------------------------------------
+    //-------------------------------------------------------------
 
-// penjualan : menampilkan semua data kategori (GET)
-Route::get('/penjualans', function () {
-    $penjualans = Penjualan::get();
-    return response()->json(['data' => $penjualans]);
-});
+    // products : menambahkan kategori baru (POST)
+    Route::post('/products', function (Request $request) {
+        $data = $request->all();
 
-// penjualans : menambahkan kategori baru (POST)
-Route::post('/penjualans', function (Request $request) {
-    $penjualan = Penjualan::create($request->all());
-    return response()->json(['data' => $penjualan]);
-});
+        if ($request->hasFile('foto')) {
+            $data['foto'] = $request->file('foto')->store('products', 'public');
+        }
 
-// penjualan/{id} : menampilkan 1 kategori (GET)
-Route::get('/penjualan/{id}', function ($id) {
-    $penjualan = Penjualan::find($id);
-    return response()->json(['data' => $penjualan]);
-});
+        $product = Product::create($data);
+        return response()->json(['data' => $product]);
+    });
 
-// penjualan/{id} : update kategori (PUT)
-Route::put('/penjualan/{id}', function (Request $request, $id) {
-    $penjualan = Penjualan::find($id);
-    $penjualan->update($request->all());
-    return response()->json(['data' => $penjualan]);
-});
+    //--------------------------------------------------
 
-// penjualan/{id} : hapus kategori (DELETE)
-Route::delete('/penjualan/{id}', function ($id) {
-    $penjualan = Penjualan::find($id);
-    $penjualan->delete();
-    return response()->json(['message' => 'Penjualan deleted']);
+    // penjualan : menampilkan semua data kategori (GET)
+    Route::get('/penjualans', function () {
+        $penjualans = Penjualan::get();
+        return response()->json(['data' => $penjualans]);
+    });
+
+    // penjualans : menambahkan kategori baru (POST)
+    Route::post('/penjualans', function (Request $request) {
+        $penjualan = Penjualan::create($request->all());
+        return response()->json(['data' => $penjualan]);
+    });
+
+    // penjualan/{id} : menampilkan 1 kategori (GET)
+    Route::get('/penjualan/{id}', function ($id) {
+        $penjualan = Penjualan::find($id);
+        return response()->json(['data' => $penjualan]);
+    });
+
+    // penjualan/{id} : update kategori (PUT)
+    Route::put('/penjualan/{id}', function (Request $request, $id) {
+        $penjualan = Penjualan::find($id);
+        $penjualan->update($request->all());
+        return response()->json(['data' => $penjualan]);
+    });
+
+    // penjualan/{id} : hapus kategori (DELETE)
+    Route::delete('/penjualan/{id}', function ($id) {
+        $penjualan = Penjualan::find($id);
+        $penjualan->delete();
+        return response()->json(['message' => 'Penjualan deleted']);
+    });
 });
