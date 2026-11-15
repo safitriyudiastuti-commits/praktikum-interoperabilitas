@@ -9,6 +9,11 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
+// ================================================================
+// BAGIAN 1: AKUN (register & login)
+// Tidak dikunci token, karena orang harus bisa daftar/login dulu.
+// ================================================================
+
 // register : daftar akun baru (POST)
 Route::post('/register', function (Request $request) {
     $data = $request->validate([
@@ -22,25 +27,58 @@ Route::post('/register', function (Request $request) {
 });
 
 // login : cek email+password, lalu kasih token (POST)
+// BARU (token abilities): user boleh kirim "mode" untuk menentukan izin tokennya.
 Route::post('/login', function (Request $request) {
     $data = $request->validate([
         'email' => 'required|email',
         'password' => 'required',
+        // BARU: mode boleh kosong; kalau diisi hanya 4 nilai ini yang diterima
+        'mode' => 'nullable|in:read,edit,delete,manage',
     ]);
     $user = User::where('email', $data['email'])->first();
 
     if (!$user || !Hash::check($data['password'], $user->password)) {
         throw ValidationException::withMessages(['email' => ['Email atau password salah']]);
     }
-    $token = $user->createToken('luckybitsbyb')->plainTextToken;
-    return response()->json(['token_type' => 'Bearer', 'token' => $token]);
+
+    // BARU: kalau mode tidak dikirim, otomatis 'read' (paling aman)
+    $mode = $data['mode'] ?? 'read';
+
+    // BARU: daftar izin (abilities) yang dibawa token, sesuai mode
+    //   read   = hanya boleh lihat data
+    //   edit   = lihat + ubah
+    //   delete = lihat + hapus
+    //   manage = semuanya (lihat, tambah, ubah, hapus)
+    $abilities = match ($mode) {
+        'read'   => ['toko:read'],
+        'edit'   => ['toko:read', 'toko:update'],
+        'delete' => ['toko:read', 'toko:delete'],
+        'manage' => ['toko:read', 'toko:create', 'toko:update', 'toko:delete'],
+        default  => ['toko:read'],
+    };
+
+    // BARU: token dibuat bersama daftar izinnya (parameter ke-2)
+    $token = $user->createToken("luckybitsbyb-{$mode}", $abilities)->plainTextToken;
+
+    return response()->json([
+        'token_type' => 'Bearer',
+        'token' => $token,
+        'abilities' => $abilities, // BARU: biar kelihatan izinnya saat dites
+    ]);
 });
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+// ================================================================
+// BAGIAN 2: SEMUA ROUTE YANG WAJIB LOGIN (pakai token)
+// ================================================================
 Route::middleware('auth:sanctum')->group(function () {
+
+    // ------------------------------------------------------------
+    // 2A. AKUN SETELAH LOGIN (tidak butuh izin khusus)
+    // ------------------------------------------------------------
 
     // logout : hapus token yang sedang dipakai (POST)
     Route::post('/logout', function (Request $request) {
@@ -59,123 +97,151 @@ Route::middleware('auth:sanctum')->group(function () {
         return response()->json(['message' => 'Logout dari semua perangkat']);
     });
 
-    // categories : menampilkan semua data kategori (GET)
-    Route::get('/categories', function () {
-        $categories = Category::get();
-        return response()->json(['data' => $categories]);
+    // ------------------------------------------------------------
+    // 2B. IZIN READ (toko:read) -> semua route yang hanya MELIHAT data (GET)
+    //     Token mode read/edit/delete/manage semuanya boleh masuk sini.
+    // ------------------------------------------------------------
+    Route::middleware('abilities:toko:read')->group(function () {
+
+        // ---- KATEGORI (GET) ----
+
+        // categories : menampilkan semua data kategori (GET)
+        Route::get('/categories', function () {
+            $categories = Category::get();
+            return response()->json(['data' => $categories]);
+        });
+
+        // category/{id} : menampilkan 1 kategori (GET)
+        Route::get('/category/{id}', function ($id) {
+            $category = Category::find($id);
+            return response()->json(['data' => $category]);
+        });
+
+        // ---- PRODUK (GET) ----
+
+        // products : menampilkan semua data produk (GET)
+        Route::get('/products', function () {
+            $products = Product::get();
+            return response()->json(['data' => $products]);
+        });
+
+        // product/{id} : menampilkan 1 produk (GET)
+        Route::get('/product/{id}', function ($id) {
+            $product = Product::find($id);
+
+            if (!$product) {
+                return response()->json(['message' => 'Product not found'], 404);
+            }
+
+            return response()->json(['data' => $product]);
+        });
+
+        // ---- PENJUALAN (GET) ----
+
+        // penjualans : menampilkan semua data penjualan (GET)
+        Route::get('/penjualans', function () {
+            $penjualans = Penjualan::get();
+            return response()->json(['data' => $penjualans]);
+        });
+
+        // penjualan/{id} : menampilkan 1 penjualan (GET)
+        Route::get('/penjualan/{id}', function ($id) {
+            $penjualan = Penjualan::find($id);
+            return response()->json(['data' => $penjualan]);
+        });
     });
 
-    // categories : menambahkan kategori baru (POST)
-    Route::post('/categories', function (Request $request) {
-        $category = Category::create($request->all());
-        return response()->json(['data' => $category]);
+    // ------------------------------------------------------------
+    // 2C. IZIN CREATE (toko:create) -> semua route yang MENAMBAH data (POST)
+    //     Hanya token mode manage yang boleh masuk sini.
+    // ------------------------------------------------------------
+    Route::middleware('abilities:toko:create')->group(function () {
+
+        // categories : menambahkan kategori baru (POST)
+        Route::post('/categories', function (Request $request) {
+            $category = Category::create($request->all());
+            return response()->json(['data' => $category]);
+        });
+
+        // products : menambahkan produk baru, bisa sekalian upload foto (POST)
+        Route::post('/products', function (Request $request) {
+            $data = $request->all();
+
+            if ($request->hasFile('foto')) {
+                $data['foto'] = $request->file('foto')->store('products', 'public');
+            }
+
+            $product = Product::create($data);
+            return response()->json(['data' => $product]);
+        });
+
+        // penjualans : menambahkan penjualan baru (POST)
+        Route::post('/penjualans', function (Request $request) {
+            $penjualan = Penjualan::create($request->all());
+            return response()->json(['data' => $penjualan]);
+        });
     });
 
-    // category/{id} : menampilkan 1 kategori (GET)
-    Route::get('/category/{id}', function ($id) {
-        $category = Category::find($id);
-        return response()->json(['data' => $category]);
+    // ------------------------------------------------------------
+    // 2D. IZIN UPDATE (toko:update) -> semua route yang MENGUBAH data (PUT/PATCH)
+    //     Token mode edit atau manage yang boleh masuk sini.
+    // ------------------------------------------------------------
+    Route::middleware('abilities:toko:update')->group(function () {
+
+        // category/{id} : update kategori (PUT)
+        Route::put('/category/{id}', function (Request $request, $id) {
+            $category = Category::find($id);
+            $category->update($request->all());
+            return response()->json(['data' => $category]);
+        });
+
+        // product/{id} : update produk (PUT)
+        Route::put('/product/{id}', function (Request $request, $id) {
+            $product = Product::find($id);
+            $product->update($request->all());
+            return response()->json(['data' => $product]);
+        });
+
+        // product/{id} : update sebagian data produk (PATCH)
+        Route::patch('/product/{id}', function (Request $request, $id) {
+            $product = Product::find($id);
+            $product->update($request->all());
+            return response()->json(['data' => $product]);
+        });
+
+        // penjualan/{id} : update penjualan (PUT)
+        Route::put('/penjualan/{id}', function (Request $request, $id) {
+            $penjualan = Penjualan::find($id);
+            $penjualan->update($request->all());
+            return response()->json(['data' => $penjualan]);
+        });
     });
 
-    // category/{id} : update kategori (PUT)
-    Route::put('/category/{id}', function (Request $request, $id) {
-        $category = Category::find($id);
-        $category->update($request->all());
-        return response()->json(['data' => $category]);
-    });
+    // ------------------------------------------------------------
+    // 2E. IZIN DELETE (toko:delete) -> semua route yang MENGHAPUS data (DELETE)
+    //     Token mode delete atau manage yang boleh masuk sini.
+    // ------------------------------------------------------------
+    Route::middleware('abilities:toko:delete')->group(function () {
 
-    // category/{id} : hapus kategori (DELETE)
-    Route::delete('/category/{id}', function ($id) {
-        $category = Category::find($id);
-        $category->delete();
-        return response()->json(['message' => 'Category deleted']);
-    });
+        // category/{id} : hapus kategori (DELETE)
+        Route::delete('/category/{id}', function ($id) {
+            $category = Category::find($id);
+            $category->delete();
+            return response()->json(['message' => 'Category deleted']);
+        });
 
-    //----------------------------------------------------------------
+        // product/{id} : hapus produk (DELETE)
+        Route::delete('/product/{id}', function ($id) {
+            $product = Product::find($id);
+            $product->delete();
+            return response()->json(['message' => 'Product deleted']);
+        });
 
-    // product/{id} : menampilkan 1 kategori (GET)
-    Route::get('/product/{id}', function ($id) {
-        $product = Product::find($id);
-
-        if (!$product) {
-            return response()->json(['message' => 'Product not found'], 404);
-        }
-
-        return response()->json(['data' => $product]);
-    });
-
-    // products : menampilkan semua data kategori (GET)
-    Route::get('/products', function () {
-        $products = Product::get();
-        return response()->json(['data' => $products]);
-    });
-
-    // product/{id} : update kategori (PUT)
-    Route::put('/product/{id}', function (Request $request, $id) {
-        $product = Product::find($id);
-        $product->update($request->all());
-        return response()->json(['data' => $product]);
-    });
-
-    // product/{id} : update sebagian data (PATCH)
-    Route::patch('/product/{id}', function (Request $request, $id) {
-        $product = Product::find($id);
-        $product->update($request->all());
-        return response()->json(['data' => $product]);
-    });
-
-    // product/{id} : hapus kategori (DELETE)
-    Route::delete('/product/{id}', function ($id) {
-        $product = Product::find($id);
-        $product->delete();
-        return response()->json(['message' => 'Product deleted']);
-    });
-
-    //-------------------------------------------------------------
-
-    // products : menambahkan kategori baru (POST)
-    Route::post('/products', function (Request $request) {
-        $data = $request->all();
-
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('products', 'public');
-        }
-
-        $product = Product::create($data);
-        return response()->json(['data' => $product]);
-    });
-
-    //--------------------------------------------------
-
-    // penjualan : menampilkan semua data kategori (GET)
-    Route::get('/penjualans', function () {
-        $penjualans = Penjualan::get();
-        return response()->json(['data' => $penjualans]);
-    });
-
-    // penjualans : menambahkan kategori baru (POST)
-    Route::post('/penjualans', function (Request $request) {
-        $penjualan = Penjualan::create($request->all());
-        return response()->json(['data' => $penjualan]);
-    });
-
-    // penjualan/{id} : menampilkan 1 kategori (GET)
-    Route::get('/penjualan/{id}', function ($id) {
-        $penjualan = Penjualan::find($id);
-        return response()->json(['data' => $penjualan]);
-    });
-
-    // penjualan/{id} : update kategori (PUT)
-    Route::put('/penjualan/{id}', function (Request $request, $id) {
-        $penjualan = Penjualan::find($id);
-        $penjualan->update($request->all());
-        return response()->json(['data' => $penjualan]);
-    });
-
-    // penjualan/{id} : hapus kategori (DELETE)
-    Route::delete('/penjualan/{id}', function ($id) {
-        $penjualan = Penjualan::find($id);
-        $penjualan->delete();
-        return response()->json(['message' => 'Penjualan deleted']);
+        // penjualan/{id} : hapus penjualan (DELETE)
+        Route::delete('/penjualan/{id}', function ($id) {
+            $penjualan = Penjualan::find($id);
+            $penjualan->delete();
+            return response()->json(['message' => 'Penjualan deleted']);
+        });
     });
 });
