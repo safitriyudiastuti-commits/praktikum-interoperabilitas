@@ -154,28 +154,43 @@ Route::middleware('auth:sanctum')->group(function () {
     // ------------------------------------------------------------
     // 2C. IZIN CREATE (toko:create) -> semua route yang MENAMBAH data (POST)
     //     Hanya token mode manage yang boleh masuk sini.
+    //     BARU: setiap route sudah divalidasi dengan $request->validate()
     // ------------------------------------------------------------
     Route::middleware('abilities:toko:create')->group(function () {
 
         // categories : menambahkan kategori baru (POST)
         Route::post('/categories', function (Request $request) {
-            $category = Category::create($request->all());
-            return response()->json(['data' => $category]);
+            // BARU: validasi input kategori
+            $data = $request->validate([
+                'nama' => 'required|string|max:255',
+            ]);
+
+            $category = Category::create($data);
+            return response()->json(['data' => $category], 201);
         });
 
         // products : menambahkan produk baru, bisa sekalian upload foto (POST)
         Route::post('/products', function (Request $request) {
-            $data = $request->all();
+            // BARU: validasi input produk
+            $data = $request->validate([
+                'nama'        => 'required|string|max:255',
+                'deskripsi'   => 'required|string',
+                'harga'       => 'required|integer|min:0',
+                'stok'        => 'required|integer|min:0',
+                'foto'        => 'nullable|image|max:2048',
+                'category_id' => 'required|exists:categories,id',
+            ]);
 
             if ($request->hasFile('foto')) {
                 $data['foto'] = $request->file('foto')->store('products', 'public');
             }
 
             $product = Product::create($data);
-            return response()->json(['data' => $product]);
+            return response()->json(['data' => $product], 201);
         });
 
         // penjualans : menambahkan penjualan baru (POST)
+        // TODO: validasi penjualan menunggu isi migrasi tabel penjualans
         Route::post('/penjualans', function (Request $request) {
             $penjualan = Penjualan::create($request->all());
             return response()->json(['data' => $penjualan]);
@@ -185,33 +200,49 @@ Route::middleware('auth:sanctum')->group(function () {
     // ------------------------------------------------------------
     // 2D. IZIN UPDATE (toko:update) -> semua route yang MENGUBAH data (PUT/PATCH)
     //     Token mode edit atau manage yang boleh masuk sini.
+    //     BARU: setiap route sudah divalidasi dengan $request->validate()
     // ------------------------------------------------------------
     Route::middleware('abilities:toko:update')->group(function () {
 
+        // BARU: aturan validasi produk dipakai bersama oleh PUT dan PATCH
+        //   PUT   -> semua kolom 'required'
+        //   PATCH -> kolom 'sometimes' (hanya divalidasi kalau dikirim)
+        $aturanProduk = fn ($wajib) => [
+            'nama'        => [$wajib, 'string', 'max:255'],
+            'deskripsi'   => [$wajib, 'string'],
+            'harga'       => [$wajib, 'integer', 'min:0'],
+            'stok'        => [$wajib, 'integer', 'min:0'],
+            'category_id' => [$wajib, 'exists:categories,id'],
+        ];
+
         // category/{id} : update kategori (PUT)
         Route::put('/category/{id}', function (Request $request, $id) {
-            $category = Category::find($id);
-            $category->update($request->all());
+            $category = Category::findOrFail($id);
+            $data = $request->validate([
+                'nama' => 'required|string|max:255',
+            ]);
+            $category->update($data);
             return response()->json(['data' => $category]);
         });
 
         // product/{id} : update produk (PUT)
-        Route::put('/product/{id}', function (Request $request, $id) {
-            $product = Product::find($id);
-            $product->update($request->all());
+        Route::put('/product/{id}', function (Request $request, $id) use ($aturanProduk) {
+            $product = Product::findOrFail($id);
+            $product->update($request->validate($aturanProduk('required')));
             return response()->json(['data' => $product]);
         });
 
         // product/{id} : update sebagian data produk (PATCH)
-        Route::patch('/product/{id}', function (Request $request, $id) {
-            $product = Product::find($id);
-            $product->update($request->all());
+        Route::patch('/product/{id}', function (Request $request, $id) use ($aturanProduk) {
+            $product = Product::findOrFail($id);
+            $product->update($request->validate($aturanProduk('sometimes')));
             return response()->json(['data' => $product]);
         });
 
         // penjualan/{id} : update penjualan (PUT)
+        // TODO: validasi penjualan menunggu isi migrasi tabel penjualans
         Route::put('/penjualan/{id}', function (Request $request, $id) {
-            $penjualan = Penjualan::find($id);
+            $penjualan = Penjualan::findOrFail($id);
             $penjualan->update($request->all());
             return response()->json(['data' => $penjualan]);
         });
@@ -220,26 +251,27 @@ Route::middleware('auth:sanctum')->group(function () {
     // ------------------------------------------------------------
     // 2E. IZIN DELETE (toko:delete) -> semua route yang MENGHAPUS data (DELETE)
     //     Token mode delete atau manage yang boleh masuk sini.
+    //     BARU: findOrFail supaya data yang tidak ada jadi 404, bukan error 500
     // ------------------------------------------------------------
     Route::middleware('abilities:toko:delete')->group(function () {
 
         // category/{id} : hapus kategori (DELETE)
         Route::delete('/category/{id}', function ($id) {
-            $category = Category::find($id);
+            $category = Category::findOrFail($id);
             $category->delete();
             return response()->json(['message' => 'Category deleted']);
         });
 
         // product/{id} : hapus produk (DELETE)
         Route::delete('/product/{id}', function ($id) {
-            $product = Product::find($id);
+            $product = Product::findOrFail($id);
             $product->delete();
             return response()->json(['message' => 'Product deleted']);
         });
 
         // penjualan/{id} : hapus penjualan (DELETE)
         Route::delete('/penjualan/{id}', function ($id) {
-            $penjualan = Penjualan::find($id);
+            $penjualan = Penjualan::findOrFail($id);
             $penjualan->delete();
             return response()->json(['message' => 'Penjualan deleted']);
         });
