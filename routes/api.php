@@ -190,10 +190,17 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // penjualans : menambahkan penjualan baru (POST)
-        // TODO: validasi penjualan menunggu isi migrasi tabel penjualans
         Route::post('/penjualans', function (Request $request) {
-            $penjualan = Penjualan::create($request->all());
-            return response()->json(['data' => $penjualan]);
+            // BARU: validasi input penjualan
+            $data = $request->validate([
+                'product_id'  => 'required|exists:products,id',
+                'jumlah'      => 'required|integer|min:1',
+                'total_harga' => 'required|integer|min:0',
+                'tanggal'     => 'required|date',
+            ]);
+
+            $penjualan = Penjualan::create($data);
+            return response()->json(['data' => $penjualan], 201);
         });
     });
 
@@ -240,10 +247,17 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // penjualan/{id} : update penjualan (PUT)
-        // TODO: validasi penjualan menunggu isi migrasi tabel penjualans
         Route::put('/penjualan/{id}', function (Request $request, $id) {
             $penjualan = Penjualan::findOrFail($id);
-            $penjualan->update($request->all());
+            // BARU: validasi input penjualan
+            $data = $request->validate([
+                'product_id'  => 'required|exists:products,id',
+                'jumlah'      => 'required|integer|min:1',
+                'total_harga' => 'required|integer|min:0',
+                'tanggal'     => 'required|date',
+            ]);
+
+            $penjualan->update($data);
             return response()->json(['data' => $penjualan]);
         });
     });
